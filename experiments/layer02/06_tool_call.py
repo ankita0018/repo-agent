@@ -32,7 +32,8 @@ def chat(messages: list) -> dict:
         timeout=300,
     ).json()["message"]
 
-messages = [{"role": "user", "content": "What license does this project use? Check the LICENSE file."}]
+messages = [{"role": "user", "content": "What does this project's notes say I learned about streaming?"}]
+messages.append({"role": "user", "content": "Hint: the answer is in notes/layer-02.md"})
 
 # Step 1: the model doesn't answer. It asks US to run a tool.
 reply = chat(messages)

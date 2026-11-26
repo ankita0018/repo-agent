@@ -8,6 +8,7 @@ resp = httpx.post(
         "model": "qwen3:8b",
         "messages": [{"role": "user", "content": "Explain a goroutine in one sentence."}],
         "stream": False,
+        "think": False
     },
     timeout=300,
 )

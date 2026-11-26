@@ -23,11 +23,11 @@ data = httpx.post(
         "messages": [{"role": "user", "content": f"Triage this GitHub issue.\n\n{ISSUE}"}],
         "stream": False,
         "think": False,
-        "format": SCHEMA,  # constrained decoding: the model can only emit tokens that fit the schema
+        # "format": SCHEMA,  # constrained decoding: the model can only emit tokens that fit the schema
     },
     timeout=300,
 ).json()
 
-triage = json.loads(data["message"]["content"])  # like json.Unmarshal into a map
-print(triage)
-print("priority is:", triage["priority"])
+# triage = json.loads(data["message"]["content"])  # like json.Unmarshal into a map
+print(data)
+# print("priority is:", triage["priority"])

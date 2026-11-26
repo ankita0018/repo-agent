@@ -2,9 +2,9 @@
 import httpx
 
 TEXTS = {
-    "english": "The quick brown fox jumps over the lazy dog because it wants to reach the river before sunset.",
-    "hindi": "तेज़ भूरी लोमड़ी आलसी कुत्ते के ऊपर से कूदती है क्योंकि वह सूर्यास्त से पहले नदी तक पहुँचना चाहती है।",
-    "go_code": 'func main() {\n\tfor i := 0; i < 10; i++ {\n\t\tfmt.Println("hello", i)\n\t}\n}',
+    "english": "",
+    "hindi": "",
+    "go_code": "",
 }
 
 for name, text in TEXTS.items():

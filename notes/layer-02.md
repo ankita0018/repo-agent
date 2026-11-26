@@ -26,19 +26,22 @@ For each exercise: **Predicted** → **Actually happened** → **Learned**
 
 - Predicted:
 - Actually happened:
-- Learned:
+- Learned: structured o/p makes llm answers usable by code, but not trustworthy. most of what llm says is what it is fed
 
 ## Ex 5: Streaming
 
 - Predicted:
-- Actually happened:
+- Actually happened: learned how fast my machine generates text (tokens/sec)
 - Learned:
+  - Streaming doesn't make the model faster, it makes it *feel* faster. Users notice time-to-first-token (TTFT), not total time.
+  - Two phases: **prefill** reads the whole prompt in parallel (fast, sets TTFT); **decode** writes one token at a time (slow, sets total time). That's why output tokens cost ~5× more on paid APIs.
+  - Total time ≈ TTFT + (output tokens ÷ tokens/sec). Shorter answers = faster agent; "be concise" is a speed optimisation.
 
 ## Ex 6: Tool call
 
 - Predicted:
 - Actually happened:
-- Learned:
+- Learned: replacing `messages` (`=`) instead of appending erased the model's own tool request, so it lost track and returned an empty answer; every message has to stay in order, because the list is the model's only memory.
 
 ## Biggest surprises
 

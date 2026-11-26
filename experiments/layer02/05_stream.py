@@ -14,7 +14,7 @@ with httpx.stream(
         "model": "qwen3:8b",
         "messages": [{"role": "user", "content": "Explain Kafka consumer groups in 4 sentences."}],
         "stream": True,
-        "think": False,
+        "think": True,
     },
     timeout=300,
 ) as resp:

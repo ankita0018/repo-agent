@@ -11,6 +11,7 @@ This is a learning project: an AI agent that answers questions about my codebase
 -  I understand better by real life examples.
 - I'd like to learn on-the go as I build stuff.
 - Let me write the core parts myself, as I want to learn and don't want you to just do my work.
+- I like short, concise answers.
 
 # rules
 - No frameworks (LangChain etc.) in the agent core : plain APIs only.
