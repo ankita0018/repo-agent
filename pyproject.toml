@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "An AI agent for codebases, built from scratch to learn the LLM stack"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "anthropic>=2.14.0",
+    "httpx>=0.28.1",
+    "python-dotenv>=1.2.4",
+]
 
 [project.scripts]
 repo-agent = "repo_agent:main"
