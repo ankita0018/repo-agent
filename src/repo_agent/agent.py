@@ -3,7 +3,8 @@ import os
 
 import httpx
 
-from repo_agent.tools import ROOT, TOOLS, run_tool
+from repo_agent.mcp import connect_github
+from repo_agent.tools import MAX_OUTPUT, ROOT, TOOLS, run_tool
 
 URL = "http://localhost:11434/api/chat"
 MODEL = "qwen3:8b"
@@ -31,7 +32,12 @@ DELEGATE_TOOL = {
         },
     },
 }
-MAIN_TOOLS = TOOLS + [DELEGATE_TOOL]  # only the main agent can delegate: no sub-sub-agents
+# MCP: tools from an outside server. We didn't write them; we just ask the server what it has.
+GITHUB = connect_github()  # started once
+MCP_TOOLS = GITHUB.list_tools() if GITHUB else []
+MCP_NAMES = {t["function"]["name"] for t in MCP_TOOLS}
+
+MAIN_TOOLS = TOOLS + [DELEGATE_TOOL] + MCP_TOOLS  # only the main agent can delegate or use MCP
 
 
 def chat(messages: list, tools: list | None = TOOLS) -> tuple[dict, int]:
@@ -125,6 +131,8 @@ def run_agent(question: str, tools: list = MAIN_TOOLS, who: str = "main", files_
                 # Don't trust the sub-agent to say what it read: the harness saw every call.
                 result = f"{answer}\n\n[harness: the sub-agent actually read {len(files)} file(s): {', '.join(files) or 'none'}]"
                 print(f"           << sub-agent done, read {len(files)} file(s)")
+            elif name in MCP_NAMES and who == "main":
+                result = GITHUB.call(name, args)[:MAX_OUTPUT]  # forwarded to the MCP server
             else:
                 result = run_tool(name, args)
                 if name == "read_file" and files_read is not None and not result.startswith(("blocked", "ignored", "error")):

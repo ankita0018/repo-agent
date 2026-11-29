@@ -58,7 +58,7 @@ TOOLS = [
             "description": "List files and folders inside a directory of the repository.",
             "parameters": {
                 "type": "object",
-                "properties": {"path": {"type": "string", "description": "Directory relative to repo root, e.g. '.' or 'notes'"}},
+                "properties": {"path": {"type": "string", "description": "Directory relative to repo root, e.g. '.' or 'src'"}},
                 "required": ["path"],
             },
         },

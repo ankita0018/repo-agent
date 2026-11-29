@@ -100,7 +100,7 @@ def make_profile(root: str, port: int) -> str:
 (allow file-read* (literal "{home}/.gitconfig") (subpath "{home}/.config/git"))
 (allow file-read-metadata (literal "{home}"))
 ; NOTE: ~/Library/Keychains stays hidden, so `git push` can't find credentials here.
-; Allowing it would expose the GitHub token to every command. See notes/TODO.md.
+; Allowing it would expose the GitHub token to every command. See docs/DESIGN.md (Limits).
 
 ; SECRETS: never readable, even inside the repo (scoped to the repo: system .pem files
 ; like /etc/ssl/cert.pem are trusted certificates that HTTPS needs!)

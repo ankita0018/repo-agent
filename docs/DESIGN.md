@@ -11,6 +11,7 @@ __main__.py → run_agent(question)
     tool calls:
       delegate(task) → run_agent(task) again, with fresh context and read-only tools
       list_files / read_file → check_path
+      GitHub issue tools → MCP server (github-mcp-server)
       run_command → allowlist or y/n → sandbox (Seatbelt) → proxy → github.com only
 ```
 
@@ -19,6 +20,7 @@ __main__.py → run_agent(question)
 - `agent.py`: the loop, model calls, context management, sub-agents
 - `tools.py`: the tools, path checks, ignore rules, command allowlist
 - `sandbox.py`: the Seatbelt profile and the domain-filtering proxy
+- `mcp.py`: a small MCP client (JSON-RPC over stdin/stdout)
 - `AGENTS.md`: rules given to the agent as its system message
 - `.agentignore`: files the agent can't see, on top of `.gitignore`
 - `experiments/`: throwaway scripts from each layer
@@ -37,10 +39,15 @@ __main__.py → run_agent(question)
 10. **No tokens in the sandbox.** Whatever can use a secret can read it, so `git push` doesn't work there yet.
 11. **Sub-agents are read-only and one level deep.** The messy reading stays in their context. They can't spawn sub-agents of their own.
 12. **Trust the harness, not the model.** The harness records which files a sub-agent really read and adds the list to its answer.
+13. **MCP for outside tools, kept small.** GitHub's server runs read-only with only 3 tools, because each tool schema costs context. The token goes to the server process, never to the model or the sandbox.
 
 ## Limits
 
 - Runs on macOS only.
 - A sub-agent can still skip work. The main agent can now see that it did, but it doesn't retry automatically.
-- No `git push` from the sandbox.
-- More in [`notes/TODO.md`](../notes/TODO.md).
+- No `git push` from the sandbox. Unhiding the Keychain would let any command read the token. Better fix: have the proxy add the token on the way out.
+- The `*.pem` rule also hides `.venv/.../cacert.pem`, so Python HTTPS might break inside the sandbox.
+
+## Ideas
+
+- A `--file` flag to choose what goes into the context.

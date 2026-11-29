@@ -4,7 +4,7 @@ An AI agent that answers questions about a codebase, triages issues and
 reviews PRs — built from scratch as a hands-on way to learn the LLM stack:
 agents → evals → retrieval → local models → fine-tuning → GPUs.
 
-Design: [`docs/DESIGN.md`](docs/DESIGN.md). Learning notes: [`notes/`](notes/).
+Design: [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Tech Stack
 
@@ -37,7 +37,7 @@ Install dependencies:
 
 - [x] **1. Using agents**: work with Claude Code, observe how a harness behaves
 - [x] **2. Raw model APIs**: tokens, sampling, structured output, tool calls, cost
-- [ ] **3. Agent from scratch**: loop, tools, permissions, context compaction, sub-agents, MCP
+- [x] **3. Agent from scratch**: loop, tools, permissions, context compaction, sub-agents, MCP
 - [ ] **4. Evals**: error analysis, test set, code checks + LLM-as-judge
 - [ ] **5. Retrieval**: embeddings vs. BM25 vs. agentic grep over repo docs/issues
 - [ ] **6. Local & open models**: Ollama/MLX, quantization, vLLM on a rented GPU
