@@ -15,6 +15,24 @@ CLEAR_AT = 3000         # tokens: above this, clear old tool results
 COMPACT_AT = 5000       # tokens: above this, summarize the whole history
 KEEP_RECENT = 2         # tool results to keep untouched when clearing
 
+# Sub-agents: a fresh run_agent with its own empty context. Only its final answer comes back.
+READ_ONLY_TOOLS = [t for t in TOOLS if t["function"]["name"] != "run_command"]  # sub-agents can only read
+DELEGATE_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "delegate",
+        "description": "Hand a research task to a sub-agent. It starts with an EMPTY context (it knows nothing "
+                       "about this conversation), can only list and read files, and returns a short answer. "
+                       "Use it for tasks that need reading many files. Describe the task completely.",
+        "parameters": {
+            "type": "object",
+            "properties": {"task": {"type": "string", "description": "The complete, self-contained task"}},
+            "required": ["task"],
+        },
+    },
+}
+MAIN_TOOLS = TOOLS + [DELEGATE_TOOL]  # only the main agent can delegate: no sub-sub-agents
+
 
 def chat(messages: list, tools: list | None = TOOLS) -> tuple[dict, int]:
     """One model call: send the whole conversation, get back (assistant message, input tokens).
@@ -36,9 +54,9 @@ def chat(messages: list, tools: list | None = TOOLS) -> tuple[dict, int]:
 
 
 def load_agent_md() -> str | None:
-    """AGENT.md = this agent's CLAUDE.md: project rules loaded into every run."""
+    """AGENTS.md = this agent's CLAUDE.md: project rules loaded into every run."""
     try:
-        with open(os.path.join(ROOT, "AGENT.md")) as f:
+        with open(os.path.join(ROOT, "AGENTS.md")) as f:
             return f.read()
     except FileNotFoundError:
         return None
@@ -62,13 +80,15 @@ def compact(messages: list, question: str) -> list:
                    "and what is left to do. Be brief.",
     }]
     summary, _ = chat(request, tools=None)  # no tools: we want text, not actions
-    fresh = [m for m in messages if m["role"] == "system"]  # keep AGENT.md rules
+    fresh = [m for m in messages if m["role"] == "system"]  # keep AGENTS.md rules
     fresh.append({"role": "user", "content": question})     # pinned original question
     fresh.append({"role": "user", "content": "Summary of your earlier work:\n" + summary["content"]})
     return fresh
 
 
-def run_agent(question: str) -> str:
+def run_agent(question: str, tools: list = MAIN_TOOLS, who: str = "main", files_read: list | None = None) -> str:
+    """who = "main" or "sub", just for the printed log (and to stop sub-agents from delegating).
+    files_read: if given, every file this run successfully reads gets added to it."""
     messages = []
     if rules := load_agent_md():
         messages.append({"role": "system", "content": rules})  # always first, like CLAUDE.md
@@ -76,8 +96,8 @@ def run_agent(question: str) -> str:
 
     for step in range(MAX_STEPS):
         # 1. Ask the model what to do next, and remember its reply.
-        reply, tokens = chat(messages)
-        print(f"  [step {step + 1}] context: {tokens} tokens across {len(messages)} messages")
+        reply, tokens = chat(messages, tools)
+        print(f"  [{who} step {step + 1}] context: {tokens} tokens across {len(messages)} messages")
         messages.append(reply)
 
         if tokens > COMPACT_AT:
@@ -97,7 +117,18 @@ def run_agent(question: str) -> str:
         for call in tool_calls:
             name = call["function"]["name"]
             args = call["function"]["arguments"]
-            result = run_tool(name, args)
+            if name == "delegate" and who == "main":
+                print(f"           >> delegating to sub-agent: {args.get('task')!r}")
+                # Like starting a goroutine and waiting for its result: same loop, fresh messages.
+                files = []
+                answer = run_agent(args.get("task", ""), tools=READ_ONLY_TOOLS, who="    sub", files_read=files)
+                # Don't trust the sub-agent to say what it read: the harness saw every call.
+                result = f"{answer}\n\n[harness: the sub-agent actually read {len(files)} file(s): {', '.join(files) or 'none'}]"
+                print(f"           << sub-agent done, read {len(files)} file(s)")
+            else:
+                result = run_tool(name, args)
+                if name == "read_file" and files_read is not None and not result.startswith(("blocked", "ignored", "error")):
+                    files_read.append(args.get("path"))
             print(f"           {name}({args}) -> {len(result)} chars")
             messages.append({"role": "tool", "content": result, "tool_name": name})
 

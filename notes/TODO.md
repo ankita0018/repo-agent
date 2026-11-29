@@ -1,24 +1,19 @@
-# To explore later
+# TODO
 
-Things I found while building and parked to come back to.
+## git push in the sandbox
 
-## Sandbox: git push credentials (layer 3)
+The sandbox hides the Keychain, so push can't find my GitHub token. Unhiding it works, but then any command can read the token with `git credential fill`.
 
-- **Problem:** `git push` fails inside the sandbox ("could not read Username"), because the GitHub token is in the macOS Keychain (`~/Library/Keychains`) and the sandbox hides it.
-- **Tried:** allowing the Keychain in the Seatbelt profile. Push then works, BUT `git credential fill` inside the sandbox prints the token. Any command could read it, and could even send it out through github.com (an allowed domain), for example in a gist.
-- **Lesson:** whatever can *use* a secret can usually *read* it.
-- **Options:**
-  1. Allow the Keychain: easy, but the token is exposed to every command.
-  2. Hybrid: run everything in the sandbox, but run `git push` outside it with a mandatory y/n.
-  3. Credential injection (the production approach): the token lives only in the proxy, which adds it to requests on the way out (HTTPS man-in-the-middle). This is how Anthropic Managed Agents "vaults" work.
-- **Explore:** build option 3 as a mini-project.
+Options:
+- Unhide the Keychain. Easy, but unsafe.
+- Run push outside the sandbox, always with a y/n.
+- Let the proxy add the token on the way out, so the sandbox never holds it. This is how production agents do it. Worth trying as a mini-project.
 
-## Known leaks
+## Gaps
 
-- ~~`grep -rn KEY .` is auto-allowed and can read `.env`.~~ **Fixed:** the sandbox is now wired into `run_command`, and the OS blocks the read (`.env: Operation not permitted`).
-- The sandbox's `*.pem` rule also hides `.venv/.../certifi/cacert.pem`, which is a public CA bundle and not a secret. Python HTTPS run inside the sandbox may break. A fix would be to exclude `.venv`.
-- The sandbox is macOS-only (`sandbox-exec`). Linux needs something else (bubblewrap, containers).
+- The `*.pem` rule also hides `.venv/.../cacert.pem`. Python HTTPS might break inside the sandbox.
+- Runs on macOS only. Linux would need bubblewrap or a container.
 
 ## Ideas
 
-- A `--file` CLI flag so the user can choose what goes into the context.
+- A `--file` flag to choose what goes into the context.
