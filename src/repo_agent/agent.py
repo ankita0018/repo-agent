@@ -4,6 +4,7 @@ import os
 import httpx
 
 from repo_agent.mcp import connect_github
+from repo_agent.retrieval import retrieve
 from repo_agent.tools import MAX_OUTPUT, ROOT, TOOLS, run_tool
 
 URL = "http://localhost:11434/api/chat"
@@ -15,6 +16,7 @@ CONTEXT_WINDOW = 8192   # tell Ollama explicitly; its silent default was 4096
 CLEAR_AT = 3000         # tokens: above this, clear old tool results
 COMPACT_AT = 5000       # tokens: above this, summarize the whole history
 KEEP_RECENT = 2         # tool results to keep untouched when clearing
+RAG = True              # put the most relevant repo chunks in front of the model before it starts
 
 # Sub-agents: a fresh run_agent with its own empty context. Only its final answer comes back.
 READ_ONLY_TOOLS = [t for t in TOOLS if t["function"]["name"] != "run_command"]  # sub-agents can only read
@@ -99,6 +101,13 @@ def run_agent(question: str, tools: list = MAIN_TOOLS, who: str = "main", files_
     if rules := load_agent_md():
         messages.append({"role": "system", "content": rules})  # always first, like CLAUDE.md
     messages.append({"role": "user", "content": question})
+    if RAG and who == "main":
+        # Classic RAG: the harness searches first, so the model starts with evidence in front of it.
+        chunks = retrieve(question)
+        print(f"  [rag] retrieved: {[c.splitlines()[0] for _, c in chunks]}")
+        messages.append({"role": "user", "content": "Possibly relevant parts of the repository "
+                         "(found automatically; they may be incomplete or off-topic, so read more if needed):\n\n"
+                         + "\n\n---\n\n".join(c for _, c in chunks)})
 
     for step in range(MAX_STEPS):
         # 1. Ask the model what to do next, and remember its reply.

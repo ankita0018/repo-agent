@@ -1,2 +1,5 @@
 # Files that are in git but are noise for the agent.
 uv.lock
+
+# The eval answer sheet: the agent must not read it.
+evals/

@@ -105,6 +105,10 @@ def make_profile(root: str, port: int) -> str:
 ; SECRETS: never readable, even inside the repo (scoped to the repo: system .pem files
 ; like /etc/ssl/cert.pem are trusted certificates that HTTPS needs!)
 (deny file-read* (literal "{root}/.env") (regex #"^{re.escape(root)}/.*\\.(key|pem)$"))
+
+; EVALS: the agent's answer sheet. Commands can't read it (no peeking) or change it (no cheating).
+; The grader runs outside the sandbox, so it can still use these files.
+(deny file-read* file-write* (subpath "{root}/evals"))
 """
 
 

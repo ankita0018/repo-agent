@@ -21,6 +21,8 @@ __main__.py → run_agent(question)
 - `tools.py`: the tools, path checks, ignore rules, command allowlist
 - `sandbox.py`: the Seatbelt profile and the domain-filtering proxy
 - `mcp.py`: a small MCP client (JSON-RPC over stdin/stdout)
+- `retrieval.py`: embedding search over the repo (RAG)
+- `evals/`: eval questions and the runner (the agent can't read or write it)
 - `AGENTS.md`: rules given to the agent as its system message
 - `.agentignore`: files the agent can't see, on top of `.gitignore`
 - `experiments/`: throwaway scripts from each layer
@@ -40,10 +42,12 @@ __main__.py → run_agent(question)
 11. **Sub-agents are read-only and one level deep.** The messy reading stays in their context. They can't spawn sub-agents of their own.
 12. **Trust the harness, not the model.** The harness records which files a sub-agent really read and adds the list to its answer.
 13. **MCP for outside tools, kept small.** GitHub's server runs read-only with only 3 tools, because each tool schema costs context. The token goes to the server process, never to the model or the sandbox.
+14. **RAG before the loop.** The harness puts the 4 closest repo chunks in front of the model. A search tool alone didn't help (4/15), because the model rarely used it. RAG raised the eval from 4/15 to ~11/15.
 
 ## Limits
 
 - Runs on macOS only.
+- RAG always returns 4 chunks, even when nothing is relevant, so "it doesn't exist" answers are still weak.
 - A sub-agent can still skip work. The main agent can now see that it did, but it doesn't retry automatically.
 - No `git push` from the sandbox. Unhiding the Keychain would let any command read the token. Better fix: have the proxy add the token on the way out.
 - The `*.pem` rule also hides `.venv/.../cacert.pem`, so Python HTTPS might break inside the sandbox.

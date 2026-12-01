@@ -78,6 +78,18 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "search",
+            "description": "Search all repository files for text (case-insensitive) and return matching lines as 'path:line: text'. Use it to find where something is before guessing file paths.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string", "description": "Text to look for, e.g. 'MAX_STEPS' or 'python'"}},
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "run_command",
             "description": "Run a shell command in the repository root, e.g. 'git log --oneline -5' or 'grep -rn TODO src'. The user must approve each command. Runs in a sandbox: no network except GitHub, no files outside the repo.",
             "parameters": {
@@ -132,6 +144,38 @@ def read_file(path: str) -> str:
         return f"error: {e}"
 
 
+MAX_MATCHES = 30
+
+
+def iter_repo_files():
+    """Yield the relative path of every file the agent may read (same rules as read_file).
+    A generator: like a Go func that sends on a channel, one path at a time."""
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        rel_dir = os.path.relpath(dirpath, ROOT)
+        # Prune folders in place so os.walk never enters them (like filepath.SkipDir in Go).
+        dirnames[:] = [d for d in dirnames if not d.startswith(".") and not is_ignored(os.path.normpath(os.path.join(rel_dir, d)))]
+        for name in sorted(filenames):
+            rel = os.path.normpath(os.path.join(rel_dir, name))
+            if not name.startswith(".") and not check_path(rel):
+                yield rel
+
+
+def search(query: str) -> str:
+    """Like `grep -rni`, but in Python, so it follows the same rules as read_file."""
+    q = query.lower()
+    matches = []
+    for rel in iter_repo_files():
+        try:
+            with open(os.path.join(ROOT, rel), errors="ignore") as f:
+                for n, line in enumerate(f, 1):
+                    if q in line.lower():
+                        matches.append(f"{rel}:{n}: {line.strip()[:200]}")
+                        if len(matches) >= MAX_MATCHES:
+                            return "\n".join(matches) + f"\n(stopped at {MAX_MATCHES} matches: use a more specific query)"
+        except OSError:
+            continue
+    return "\n".join(matches) or f"no matches for '{query}'"
+
 # ---------- level 2: ask first ----------
 
 # Safe, read-only commands that run without asking. Matched on the first words.
@@ -180,7 +224,7 @@ def run_command(command: str) -> str:
 
 
 # Name -> function lookup, like map[string]func(...) string in Go.
-FUNCTIONS = {"list_files": list_files, "read_file": read_file, "run_command": run_command}
+FUNCTIONS = {"list_files": list_files, "read_file": read_file, "search": search, "run_command": run_command}
 
 
 def run_tool(name: str, args: dict) -> str:
